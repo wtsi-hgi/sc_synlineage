@@ -1,5 +1,5 @@
-include { QC_TF_BARCODES } from "$projectDir/modules/local/qc_tf_barcodes/main"
-include { FILTER_TF_BARCODES } from "$projectDir/modules/local/filter_tf_barcodes/main"
+include { QC_TF_BARCODES } from "../modules/local/qc_tf_barcodes/main"
+include { FILTER_TF_BARCODES } from "../modules/local/filter_tf_barcodes/main"
 
 workflow qc_tf_barcodes {
     take:
@@ -18,7 +18,7 @@ workflow qc_tf_barcodes {
     if (params.top_n != 0) {
         ch_filtered_tf_top = FILTER_TF_BARCODES.out.ch_filtered_tf_top
     } else {
-        ch_filtered_tf_top = Channel.empty()
+        ch_filtered_tf_top = channel.empty()
     }
 
     emit:

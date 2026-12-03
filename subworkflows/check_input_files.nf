@@ -1,7 +1,3 @@
-import java.util.zip.GZIPInputStream
-import java.io.InputStreamReader
-import java.io.BufferedReader
-
 workflow check_input_files {
     take:
     ch_input
@@ -35,7 +31,6 @@ process CHECK_FILES {
     def file_tf_barcodes = file("${tf_barcodes}")
 
     def valid_read_ext = [".fq", ".fastq", ".fq.gz", ".fastq.gz"]
-    def valid_ref_ext = [".fa", ".fasta"]
 
     if (!file_cr_raw.exists()) {
         log.error("Error: ${file_cr_raw} is not found in ${dir_cellranger_arc}.")
@@ -53,7 +48,7 @@ process CHECK_FILES {
     }
 
     if (file_tf_read1.exists()) {
-        if (!valid_read_ext.any { file_tf_read1.toString().endsWith(it) }) {
+        if (!valid_read_ext.any { ext -> file_tf_read1.toString().endsWith(ext) }) {
             log.error("Error: File format for ${file_tf_read1} is incorrect. Expected one of: ${valid_read_ext.join(', ')}")
             exit 1
         }
@@ -63,7 +58,7 @@ process CHECK_FILES {
     }
 
     if (file_tf_read2.exists()) {
-        if (!valid_read_ext.any { file_tf_read2.toString().endsWith(it) }) {
+        if (!valid_read_ext.any { ext -> file_tf_read2.toString().endsWith(ext) }) {
             log.error("Error: File format for ${file_tf_read2} is incorrect. Expected one of: ${valid_read_ext.join(', ')}")
             exit 1
         }
@@ -77,9 +72,13 @@ process CHECK_FILES {
     if (file_tf_barcodes.exists()) {
         def firstLine
         if (file_tf_barcodes.toString().endsWith(".gz")) {
-            firstLine = new BufferedReader( new InputStreamReader(new GZIPInputStream(file_tf_barcodes.newInputStream()))).readLine()
+            firstLine = new java.io.BufferedReader(
+                            new java.io.InputStreamReader(
+                                new java.util.zip.GZIPInputStream(file_tf_barcodes.newInputStream())
+                            )
+                        ).readLine()
         } else {
-            firstLine = file_tf_barcodes.withReader { it.readLine() }
+            firstLine = file_tf_barcodes.withReader { reader -> reader.readLine() }
         }
 
         if (firstLine.contains(",")) {
@@ -93,7 +92,7 @@ process CHECK_FILES {
             exit 1
         }
 
-        def header = firstLine.split(delimiter).collect { it.trim().toLowerCase() }
+        def header = firstLine.split(delimiter).collect { col -> col.trim().toLowerCase() }
         if (header.size() < 2 || header[0] != "barcode" || header[1] != "tf_name") {
             log.error("Error: ${file_tf_barcodes} file format is incorrect. Expected header: barcode${delimiter}tf_name")
             exit 1

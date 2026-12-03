@@ -1,5 +1,5 @@
-include { GET_ATAC_DOUBLETS } from "$projectDir/modules/local/get_atac_doublets/main"
-include { QC_SC_MULTIOME } from "$projectDir/modules/local/qc_sc_multiome/main"
+include { GET_ATAC_DOUBLETS } from "../modules/local/get_atac_doublets/main"
+include { QC_SC_MULTIOME } from "../modules/local/qc_sc_multiome/main"
 
 workflow qc_sc_multiome {
     take:
