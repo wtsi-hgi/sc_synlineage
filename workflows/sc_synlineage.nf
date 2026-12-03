@@ -1,20 +1,20 @@
 /* ---- single cell data analysis pipeline ---- */
 
 /* -- load modules -- */
-include { NOTE_CMD }                from "$projectDir/modules/local/init_workflow/main"
-include { CREATE_OUTPUTS }          from "$projectDir/modules/local/create_outputs/main"
+include { NOTE_CMD }                from "../modules/local/init_workflow/main"
+include { CREATE_OUTPUTS }          from "../modules/local/create_outputs/main"
 
 /* -- load subworkflows -- */
-include { check_input_files }       from "$projectDir/subworkflows/check_input_files.nf"
-include { qc_sc_multiome }          from "$projectDir/subworkflows/qc_sc_multiome.nf"
-include { qc_tf_barcodes }          from "$projectDir/subworkflows/qc_tf_barcodes.nf"
-include { generate_summary_report } from "$projectDir/subworkflows/generate_summary_report.nf"
+include { check_input_files }       from "../subworkflows/check_input_files.nf"
+include { qc_sc_multiome }          from "../subworkflows/qc_sc_multiome.nf"
+include { qc_tf_barcodes }          from "../subworkflows/qc_tf_barcodes.nf"
+include { generate_summary_report } from "../subworkflows/generate_summary_report.nf"
 
 /* -- define functions -- */
 def helpMessage() {
     log.info """
 Usage:
-    nextflow run sc_analysis/main.nf --sample_sheet "/path/of/sample/sheet"
+    nextflow run sc_synlineage/main.nf --sample_sheet "/path/of/sample/sheet"
 
     Mandatory arguments:
         --sample_sheet                path of the sample sheet
@@ -44,83 +44,69 @@ Usage:
     """
 }
 
-/* -- initialising parameters -- */
-params.help             = false
-params.version          = false
-params.pipeline_name    = workflow.manifest.name
-params.pipeline_version = workflow.manifest.version
-params.sanger_module    = params.sanger_module  ?: false
+/* -- workflow -- */
+workflow sc_init {
+    main:
+    /* -- initialising parameters -- */
+    params.pipeline_name    = workflow.manifest.name
+    params.pipeline_version = workflow.manifest.version
 
-params.sample_sheet     = null
-params.outdir           = params.outdir         ?: "$PWD"
-
-params.n_rna_count      = params.n_rna_count    ?: 1000
-params.n_gene_feature   = params.n_gene_feature ?: 200
-params.pct_mito         = params.pct_mito       ?: 10
-params.n_atac_count     = params.n_atac_count   ?: 1000
-params.tss_enrichment   = params.tss_enrichment ?: 2
-
-params.del_ambient      = params.del_ambient    ?: false
-params.mark_doublet     = params.mark_doublet   ?: false
-
-params.skip_tf_qc       = params.skip_tf_qc     ?: false
-params.has_umi          = params.has_umi        ?: false
-params.tf_barcode_len   = params.tf_barcode_len ?: 24
-params.marker_seq       = params.marker_seq     ?: "GAAAGGACGA"
-params.marker_start     = params.marker_start   ?: 25
-params.marker_end       = params.marker_end     ?: 50
-params.max_mismatch     = params.max_mismatch   ?: 1
-params.top_n            = params.top_n          ?: 10
-params.tf_cutoff        = params.tf_cutoff      ?: 0
-
-/* -- pipeline info -- */
-log.info """
+    /* -- pipeline info -- */
+    log.info """
 =====================================
 ${workflow.manifest.name}
 Version: ${workflow.manifest.version}
 =====================================
-"""
+    """
 
-/* -- check parameters -- */
-if (params.help) {
-    helpMessage()
-    exit 0
-}
+    /* -- check parameters -- */
+    if (params.help) {
+        helpMessage()
+        exit 0
+    }
 
-if (params.version) {
-    println "${workflow.manifest.version}"
-    exit 0
-}
+    if (params.version) {
+        println "${workflow.manifest.version}"
+        exit 0
+    }
 
-if (params.sample_sheet) {
-    def sep = params.sample_sheet.endsWith('.tsv') ? '\t' : ','
-    ch_input = Channel.fromPath(file(params.sample_sheet), checkIfExists: true)
-                      .splitCsv(header: true, sep: sep)
+    if (params.sample_sheet) {
+        def sep = params.sample_sheet.endsWith('.tsv') ? '\t' : ','
+        ch_input = channel.fromPath(file(params.sample_sheet), checkIfExists: true)
+                          .splitCsv(header: true, sep: sep)
     
-    def required_cols = ['sample_id', 'rep_id', 'dir_cellranger_arc', 'r1_tf_barcodes', 'r2_tf_barcodes', 'tf_barcodes']
-    def header_line = new File(params.sample_sheet).readLines().head()
-    def header = header_line.split(sep)
-    def missing = required_cols.findAll { !(it in header) }
+        def required_cols = ['sample_id', 'rep_id', 'dir_cellranger_arc', 'r1_tf_barcodes', 'r2_tf_barcodes', 'tf_barcodes']
+        def header_line = new File(params.sample_sheet).readLines().head()
+        def header = header_line.split(sep)
+        def missing = required_cols.findAll { !(it in header) }
 
-    if (missing) {
-        log.error "Sample sheet is missing required columns: ${missing.join(', ')}"
+        if (missing) {
+            log.error "Sample sheet is missing required columns: ${missing.join(', ')}"
+            exit 1
+        }
+    } else {
+        helpMessage()
+        log.info("Error: Please specify the full path of the sample sheet!\n")
         exit 1
     }
-} else {
-    helpMessage()
-    log.info("Error: Please specify the full path of the sample sheet!\n")
-    exit 1
-}
 
-if (!file(params.outdir).isDirectory()) {
-    log.error("Invalid output directory: ${params.outdir}. Please specify a valid directory.")
-    exit 1
-}
+    if (!file(params.outdir).isDirectory()) {
+        log.error("Invalid output directory: ${params.outdir}. Please specify a valid directory.")
+        exit 1
+    }
 
-/* -- workflow -- */
-workflow sc_analysis {
     /* -- note down the command line -- */
     NOTE_CMD(workflow.commandLine)
+
+    emit:
+    ch_input = ch_input
+}
+
+workflow sc_synlineage {
+    main:
+    /* -- initialise pipeline -- */
+    sc_init()
+    ch_input = sc_init.out.ch_input
 
     /* -- check input files exist -- */
     check_input_files(ch_input)

@@ -2,8 +2,8 @@
 
 nextflow.enable.dsl = 2
 
-include { sc_analysis } from './workflows/sc_analysis.nf'
+include { sc_synlineage } from './workflows/sc_synlineage.nf'
 
 workflow {
-    sc_analysis()
+    sc_synlineage()
 }
