@@ -5,10 +5,25 @@ package_2 <- c("Seurat", "Signac", "SeuratWrappers", "SoupX", "DoubletFinder", "
 packages <- c(package_1, package_2)
 invisible(lapply(packages, quiet_library))
 
+# -- functions -- #
+calc_mad <- function(x, n_mad = 4, log = TRUE, constant = 1.4826)
+{
+    v <- if (log) log1p(x) else x
+    v_median <- median(v)
+    v_mad <- mad(v, center = v_median, constant = constant)
+
+    out <- c(lower = v_median - n_mad * v_mad, upper = v_median + n_mad * v_mad)
+    out <- if (log) expm1(out) else out
+
+    return(out)
+}
+
+# -- options -- #
 option_list <- list(make_option(c("-s", "--sample_id"),      type = "character",     help = "sample ID",                                 default = NULL),
                     make_option(c("-r", "--raw_file"),       type = "character",     help = "raw expression h5 file",                    default = NULL),
                     make_option(c("-g", "--gex_file"),       type = "character",     help = "gene expression h5 file",                   default = NULL),
                     make_option(c("-a", "--atac_file"),      type = "character",     help = "ATAC tsv file",                             default = NULL),
+                    make_option(c("-d", "--mad"),            type = "integer",       help = "number of median absolute deviations",      default = 4),
                     make_option(c("-c", "--n_rna_count"),    type = "integer",       help = "minimum number of rna counts",              default = 1000),
                     make_option(c("-f", "--n_gene_feature"), type = "integer",       help = "minimum number of gene features",           default = 200),
                     make_option(c("-m", "--pct_mito"),       type = "integer",       help = "minimum percentage of mitochondrial genes", default = 10),
@@ -30,7 +45,6 @@ if(length(commandArgs(trailingOnly = TRUE)) == 0)
     quit(status = 1)
 }
 
-# -- check options -- #
 if(is.null(opt$sample_id)) stop("-s, sample ID is required!", call. = FALSE)
 if(is.null(opt$raw_file))  stop("-r, raw expression h5 file is required!", call. = FALSE)
 if(is.null(opt$gex_file))  stop("-g, gene expression h5 file is required!", call. = FALSE)
@@ -94,10 +108,10 @@ obj$qc_atac_status <- "failed"
 obj[["percent.mt"]] <- PercentageFeatureSet(obj, pattern = "^MT-")
 
 nFeature_low  <- opt$n_gene_feature
-nFeature_high <- quantile(obj$nFeature_RNA, 0.99)
+nFeature_high <- calc_mad(obj$nFeature_RNA, n_mad = opt$mad, log = TRUE)["upper"]
 
 nCount_low  <- opt$n_rna_count
-nCount_high <- quantile(obj$nCount_RNA, 0.99)
+nCount_high <- calc_mad(obj$nCount_RNA, n_mad = opt$mad, log = TRUE)["upper"]
 
 qc_rna_obj <- subset(obj, subset = nFeature_RNA > nFeature_low & 
                                    nFeature_RNA < nFeature_high &
@@ -124,7 +138,7 @@ qc_rna_obj <- NucleosomeSignal(qc_rna_obj)
 qc_rna_obj <- TSSEnrichment(qc_rna_obj)
 
 nCount_ATAC_low  <- opt$n_atac_count
-nCount_ATAC_high <- quantile(qc_rna_obj$nCount_ATAC, 0.99)
+nCount_ATAC_high <- calc_mad(qc_rna_obj$nCount_ATAC, n_mad = opt$mad, log = TRUE)["upper"]
 
 tss_enrichment_low  <- opt$tss_enrichment
 
