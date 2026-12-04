@@ -187,7 +187,7 @@ qc_atac_obj <- FindTopFeatures(qc_atac_obj, min.cutoff = "q0")
 DefaultAssay(qc_atac_obj) <- "RNA"
 qc_atac_obj <- SCTransform(qc_atac_obj, verbose = FALSE)
 
-if(opt$mark_double)
+if(opt$mark_doublet)
 {
     message(format(Sys.time(), "[%Y-%m-%d %H:%M:%S] "), "Sample QC: ", opt$sample_id, " --> marking doutblets using scRNA data ...")
 
