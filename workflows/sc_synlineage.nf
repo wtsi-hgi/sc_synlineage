@@ -24,8 +24,8 @@ Usage:
     SC data QC:
         --mad                         minimum number of median absolute deviations (MADs), default: 4
         --n_rna_count                 minimum number of RNA counts, default: 1000
-        --n_gene_feature              minimum number of gene features, default: 200
-        --pct_mito                    maximum percentage of mitochondrial genes, default: 10
+        --n_gene_feature              minimum number of gene features, default: 500
+        --pct_mito                    maximum percentage of mitochondrial genes, default: 20
         --n_atac_count                minimum number of ATAC counts, default: 1000
         --tss_enrichment              minimum TSS enrichment score, default: 2
         --del_ambient                 whether to remove ambient RNA, default: false
