@@ -30,6 +30,7 @@ process QC_SC_MULTIOME {
                                            -r ${file_raw} \
                                            -g ${file_gex} \
                                            -a ${file_atac} \
+                                           -d ${params.mad} \
                                            -c ${params.n_rna_count} \
                                            -f ${params.n_gene_feature} \
                                            -m ${params.pct_mito} \
